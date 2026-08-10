@@ -52,7 +52,7 @@ Useful official docs:
 
 ## Mini Program
 
-Open the `miniprogram` directory in WeChat DevTools.
+Open the repository root in WeChat DevTools. The root `project.config.json` points DevTools to the `miniprogram` directory. If DevTools still reports that `app.json` is missing, import `miniprogram` directly.
 
 Before previewing on a real device:
 

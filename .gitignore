@@ -7,4 +7,5 @@ uploads/
 *.log
 node_modules/
 miniprogram/miniprogram_npm/
+project.private.config.json
 dist/
