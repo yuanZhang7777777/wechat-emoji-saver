@@ -8,7 +8,7 @@
 - 后端：FastAPI。
 - 存储：服务器本地短期目录。
 - 安全：微信签名校验、图片大小限制、短期清理。
-- 回调模式：先支持明文 XML 消息。
+- 回调模式：支持明文 XML 和兼容模式 AES XML 消息。
 - 公网地址：`PUBLIC_BASE_URL` 可以先用公网 IP，例如 `http://39.105.20.169`。
 
 ## Backend Local Run
@@ -25,7 +25,7 @@ uvicorn app.main:create_app --factory --env-file ..\\.env --host 0.0.0.0 --port 
 
 The real `.env` values must stay outside Git.
 
-`WECHAT_ENCODING_AES_KEY` can be kept in `.env` for later encrypted callback support. The current MVP uses plaintext XML callbacks and does not read that value.
+`WECHAT_ENCODING_AES_KEY` is required for compatible-mode encrypted callbacks.
 
 ## WeChat Callback
 
@@ -35,7 +35,7 @@ Configure the mini program message push URL as:
 http://39.105.20.169/wechat/callback
 ```
 
-Use the same `WECHAT_TOKEN` value in WeChat's message-push Token field and in the server environment. For the MVP, choose plaintext mode first. Encrypted mode needs AES message decryption and is intentionally not in this first pass.
+Use the same `WECHAT_TOKEN` value in WeChat's message-push Token field and in the server environment. Use `兼容模式` plus `XML` when WeChat requires encryption support. The backend validates `msg_signature` and decrypts `Encrypt` with `WECHAT_ENCODING_AES_KEY` when `encrypt_type=aes` is present.
 
 Backend endpoints:
 

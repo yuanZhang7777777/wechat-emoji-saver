@@ -10,6 +10,7 @@ class Settings:
     wechat_token: str
     wechat_appid: str
     wechat_secret: str
+    wechat_encoding_aes_key: str | None = None
     public_base_url: str = "http://127.0.0.1:8000"
     upload_dir: Path = Path("uploads")
     max_image_bytes: int = 10 * 1024 * 1024
@@ -22,6 +23,7 @@ class Settings:
             wechat_token=_required_env("WECHAT_TOKEN"),
             wechat_appid=_required_env("WECHAT_APPID"),
             wechat_secret=_required_env("WECHAT_SECRET"),
+            wechat_encoding_aes_key=os.getenv("WECHAT_ENCODING_AES_KEY"),
             public_base_url=os.getenv("PUBLIC_BASE_URL", cls.public_base_url).rstrip("/"),
             upload_dir=Path(os.getenv("UPLOAD_DIR", str(cls.upload_dir))),
             max_image_bytes=int(os.getenv("MAX_IMAGE_BYTES", str(cls.max_image_bytes))),

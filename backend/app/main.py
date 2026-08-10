@@ -13,9 +13,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .config import Settings
-from .security import verify_wechat_signature
+from .security import verify_wechat_message_signature, verify_wechat_signature
 from .storage import ImageTooLargeError, TemporaryImageStore
 from .wechat import HttpWeChatClient, WeChatClient
+from .wechat_crypto import WeChatCryptoError, decrypt_wechat_xml
 from .xml_messages import parse_wechat_xml
 
 logger = logging.getLogger(__name__)
@@ -74,8 +75,10 @@ def create_app(settings: Settings | None = None, wechat_client: WeChatClient | N
     async def receive_callback(
         request: Request,
         signature: str = Query(""),
+        msg_signature: str = Query(""),
         timestamp: str = Query(""),
         nonce: str = Query(""),
+        encrypt_type: str = Query(""),
     ) -> str:
         if not verify_wechat_signature(app_settings.wechat_token, signature, timestamp, nonce):
             raise HTTPException(status_code=403, detail="invalid signature")
@@ -83,6 +86,14 @@ def create_app(settings: Settings | None = None, wechat_client: WeChatClient | N
         body = await request.body()
         try:
             message = parse_wechat_xml(body)
+            if encrypt_type == "aes" or "Encrypt" in message:
+                message = _decrypt_callback_message(
+                    message=message,
+                    settings=app_settings,
+                    msg_signature=msg_signature,
+                    timestamp=timestamp,
+                    nonce=nonce,
+                )
         except Exception as exc:
             raise HTTPException(status_code=400, detail="invalid xml") from exc
 
@@ -117,6 +128,33 @@ def create_app(settings: Settings | None = None, wechat_client: WeChatClient | N
         return {"openid": openid, "latest": asdict(latest) if latest else None}
 
     return app
+
+
+def _decrypt_callback_message(
+    message: dict[str, str],
+    settings: Settings,
+    msg_signature: str,
+    timestamp: str,
+    nonce: str,
+) -> dict[str, str]:
+    encrypted = message.get("Encrypt", "")
+    if not settings.wechat_encoding_aes_key:
+        raise WeChatCryptoError("missing EncodingAESKey")
+    if not verify_wechat_message_signature(
+        settings.wechat_token,
+        msg_signature,
+        timestamp,
+        nonce,
+        encrypted,
+    ):
+        raise WeChatCryptoError("invalid message signature")
+
+    decrypted = decrypt_wechat_xml(
+        encrypted=encrypted,
+        encoding_aes_key=settings.wechat_encoding_aes_key,
+        appid=settings.wechat_appid,
+    )
+    return parse_wechat_xml(decrypted)
 
 
 async def _cleanup_loop(store: TemporaryImageStore, settings: Settings) -> None:

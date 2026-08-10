@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - Public base URL must be configurable and must allow an IP value such as `http://39.105.20.169`.
-- First MVP supports plaintext WeChat callbacks only.
+- MVP supports WeChat XML callbacks in plaintext mode and compatible AES mode.
 - Default maximum image size is `10MB`.
 - Default file retention is `24 hours`.
 - Use local temporary server storage first.
@@ -27,6 +27,7 @@
 - Create: `backend/app/__init__.py`
 - Create: `backend/app/config.py`
 - Create: `backend/app/security.py`
+- Create: `backend/app/wechat_crypto.py`
 - Create: `backend/app/storage.py`
 - Create: `backend/app/xml_messages.py`
 - Create: `backend/app/wechat.py`
@@ -38,6 +39,8 @@
 **Interfaces:**
 - Produces: `Settings.from_env() -> Settings`
 - Produces: `verify_wechat_signature(token: str, signature: str, timestamp: str, nonce: str) -> bool`
+- Produces: `verify_wechat_message_signature(token: str, msg_signature: str, timestamp: str, nonce: str, encrypted: str) -> bool`
+- Produces: `decrypt_wechat_xml(encrypted: str, encoding_aes_key: str, appid: str) -> bytes`
 - Produces: `TemporaryImageStore.save_image(openid: str, content: bytes, content_type: str | None) -> SavedImage`
 - Produces: `TemporaryImageStore.latest_for_openid(openid: str) -> SavedImage | None`
 - Produces: `parse_wechat_xml(body: bytes) -> dict[str, str]`

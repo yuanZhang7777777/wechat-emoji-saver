@@ -1,6 +1,10 @@
+import base64
 import hashlib
+import struct
+import xml.etree.ElementTree as ET
 
 from fastapi.testclient import TestClient
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from app.config import Settings
 from app.main import create_app
@@ -25,6 +29,33 @@ def signed_query(token: str, timestamp: str = "1723210000", nonce: str = "nonce-
     }
 
 
+def signed_encrypted_query(
+    token: str,
+    encrypted: str,
+    timestamp: str = "1723210000",
+    nonce: str = "nonce-123",
+) -> dict[str, str]:
+    raw = "".join(sorted([token, timestamp, nonce, encrypted]))
+    return {
+        "signature": hashlib.sha1("".join(sorted([token, timestamp, nonce])).encode("utf-8")).hexdigest(),
+        "msg_signature": hashlib.sha1(raw.encode("utf-8")).hexdigest(),
+        "timestamp": timestamp,
+        "nonce": nonce,
+        "encrypt_type": "aes",
+    }
+
+
+def encrypted_xml(plain_xml: bytes, appid: str, encoding_aes_key: str) -> str:
+    key = base64.b64decode(encoding_aes_key + "=")
+    content = b"0" * 16 + struct.pack("!I", len(plain_xml)) + plain_xml + appid.encode("utf-8")
+    pad_len = 32 - (len(content) % 32)
+    padded = content + bytes([pad_len]) * pad_len
+    encryptor = Cipher(algorithms.AES(key), modes.CBC(key[:16])).encryptor()
+    ciphertext = encryptor.update(padded) + encryptor.finalize()
+    encrypted = base64.b64encode(ciphertext).decode("utf-8")
+    return f"<xml><Encrypt><![CDATA[{encrypted}]]></Encrypt></xml>"
+
+
 def test_wechat_get_callback_echoes_challenge(tmp_path):
     settings = Settings(
         wechat_token="local-token",
@@ -39,6 +70,43 @@ def test_wechat_get_callback_echoes_challenge(tmp_path):
 
     assert response.status_code == 200
     assert response.text == "ok"
+
+
+def test_compatible_mode_image_callback_decrypts_and_saves_latest_result(tmp_path):
+    encoding_key = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG"
+    settings = Settings(
+        wechat_token="local-token",
+        wechat_appid="appid",
+        wechat_secret="secret",
+        wechat_encoding_aes_key=encoding_key,
+        public_base_url="http://39.105.20.169",
+        upload_dir=tmp_path,
+    )
+    client = TestClient(create_app(settings=settings, wechat_client=FakeWeChatClient()))
+    plain_xml = b"""
+    <xml>
+      <ToUserName><![CDATA[appid]]></ToUserName>
+      <FromUserName><![CDATA[openid-1]]></FromUserName>
+      <CreateTime>1723210000</CreateTime>
+      <MsgType><![CDATA[image]]></MsgType>
+      <MediaId><![CDATA[media-1]]></MediaId>
+    </xml>
+    """
+    encrypted_body = encrypted_xml(plain_xml, "appid", encoding_key)
+    encrypted_value = ET.fromstring(encrypted_body).findtext("Encrypt")
+
+    response = client.post(
+        "/wechat/callback",
+        params=signed_encrypted_query("local-token", encrypted_value),
+        content=encrypted_body,
+        headers={"content-type": "application/xml"},
+    )
+    latest = client.post("/api/session/login", json={"code": "login-code"}).json()["latest"]
+
+    assert response.status_code == 200
+    assert response.text == "success"
+    assert latest["openid"] == "openid-1"
+    assert latest["url"].startswith("http://39.105.20.169/files/")
 
 
 def test_image_callback_saves_latest_result_for_user(tmp_path):

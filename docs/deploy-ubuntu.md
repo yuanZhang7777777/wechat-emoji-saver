@@ -32,7 +32,7 @@ Create `/etc/wechat-emoji-saver.env`:
 WECHAT_TOKEN=replace-with-message-token
 WECHAT_APPID=replace-with-mini-program-appid
 WECHAT_SECRET=replace-with-mini-program-secret
-WECHAT_ENCODING_AES_KEY=optional-for-future-encrypted-mode
+WECHAT_ENCODING_AES_KEY=replace-with-message-encryption-key
 PUBLIC_BASE_URL=http://39.105.20.169
 UPLOAD_DIR=/var/lib/wechat-emoji-saver/uploads
 MAX_IMAGE_BYTES=10485760
@@ -168,7 +168,7 @@ In WeChat admin:
 
 - Message push URL: `http://39.105.20.169/wechat/callback`
 - Token: same as `WECHAT_TOKEN`
-- EncodingAESKey: generate in WeChat admin, but choose plaintext mode for this MVP
+- EncodingAESKey: same as `WECHAT_ENCODING_AES_KEY`
 - Request/download legal domain: configure the same host used by `PUBLIC_BASE_URL`
 
 If the platform refuses public-IP-only production settings, keep the code unchanged and replace only the public URL/deployment config with a domain plus HTTPS certificate.
