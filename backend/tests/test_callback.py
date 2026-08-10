@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import logging
 import struct
 import xml.etree.ElementTree as ET
 
@@ -142,6 +143,35 @@ def test_image_callback_saves_latest_result_for_user(tmp_path):
     assert response.text == "success"
     assert latest["openid"] == "openid-1"
     assert latest["url"].startswith("http://39.105.20.169/files/")
+
+
+def test_non_image_callback_logs_diagnostic_message(tmp_path, caplog):
+    settings = Settings(
+        wechat_token="local-token",
+        wechat_appid="appid",
+        wechat_secret="secret",
+        public_base_url="http://39.105.20.169",
+        upload_dir=tmp_path,
+    )
+    client = TestClient(create_app(settings=settings, wechat_client=FakeWeChatClient()))
+    xml = b"""
+    <xml>
+      <FromUserName><![CDATA[openid-1]]></FromUserName>
+      <MsgType><![CDATA[text]]></MsgType>
+      <Content><![CDATA[hello]]></Content>
+    </xml>
+    """
+
+    with caplog.at_level(logging.INFO, logger="app.main"):
+        response = client.post(
+            "/wechat/callback",
+            params=signed_query("local-token"),
+            content=xml,
+            headers={"content-type": "application/xml"},
+        )
+
+    assert response.status_code == 200
+    assert "wechat_callback msg_type=text has_media_id=False" in caplog.text
 
 
 def test_public_files_route_does_not_expose_metadata_index(tmp_path):
