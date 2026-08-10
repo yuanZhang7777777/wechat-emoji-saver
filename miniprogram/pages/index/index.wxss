@@ -1,0 +1,40 @@
+.page {
+  min-height: 100vh;
+  padding: 96rpx 40rpx;
+  box-sizing: border-box;
+}
+
+.masthead {
+  margin-bottom: 64rpx;
+}
+
+.title {
+  display: block;
+  font-size: 48rpx;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.primary,
+.secondary {
+  width: 100%;
+  min-height: 96rpx;
+  font-size: 32rpx;
+}
+
+.primary {
+  background: #16a34a;
+  color: #fff;
+}
+
+.secondary {
+  background: #fff;
+  color: #1f2328;
+  border: 1rpx solid #d8dee4;
+}

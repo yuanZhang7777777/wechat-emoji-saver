@@ -1,0 +1,47 @@
+.page {
+  min-height: 100vh;
+  padding: 40rpx;
+  box-sizing: border-box;
+}
+
+.state,
+.result {
+  min-height: calc(100vh - 80rpx);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 28rpx;
+}
+
+.state text {
+  text-align: center;
+  font-size: 30rpx;
+  color: #57606a;
+}
+
+.preview {
+  width: 100%;
+  height: 720rpx;
+  background: #fff;
+  border: 1rpx solid #d8dee4;
+  border-radius: 8rpx;
+}
+
+.primary,
+.secondary {
+  width: 100%;
+  min-height: 96rpx;
+  font-size: 32rpx;
+}
+
+.primary {
+  background: #16a34a;
+  color: #fff;
+}
+
+.secondary {
+  background: #fff;
+  color: #1f2328;
+  border: 1rpx solid #d8dee4;
+}

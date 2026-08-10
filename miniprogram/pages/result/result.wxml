@@ -1,0 +1,20 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="state">
+    <text>加载中</text>
+  </view>
+
+  <view wx:elif="{{error}}" class="state">
+    <text>{{error}}</text>
+    <button class="secondary" bindtap="loadLatest">重试</button>
+  </view>
+
+  <view wx:elif="{{latest}}" class="result">
+    <image class="preview" mode="aspectFit" src="{{latest.url}}"></image>
+    <button class="primary" bindtap="saveImage">保存到相册</button>
+  </view>
+
+  <view wx:else class="state">
+    <text>暂无结果图片</text>
+    <button class="secondary" open-type="contact" session-from="emoji-saver">发送表情包</button>
+  </view>
+</view>

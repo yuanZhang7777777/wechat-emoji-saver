@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+uploads/
+*.pyc
+*.log
+node_modules/
+miniprogram/miniprogram_npm/
+dist/

@@ -1,0 +1,10 @@
+<view class="page">
+  <view class="masthead">
+    <text class="title">微信表情保存</text>
+  </view>
+
+  <view class="actions">
+    <button class="primary" open-type="contact" session-from="emoji-saver">发送表情包</button>
+    <button class="secondary" bindtap="goResult">保存结果图片</button>
+  </view>
+</view>
