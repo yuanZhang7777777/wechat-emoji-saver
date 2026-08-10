@@ -25,6 +25,8 @@ uvicorn app.main:create_app --factory --env-file ..\\.env --host 0.0.0.0 --port 
 
 The real `.env` values must stay outside Git.
 
+`WECHAT_ENCODING_AES_KEY` can be kept in `.env` for later encrypted callback support. The current MVP uses plaintext XML callbacks and does not read that value.
+
 ## WeChat Callback
 
 Configure the mini program message push URL as:

@@ -32,6 +32,7 @@ Create `/etc/wechat-emoji-saver.env`:
 WECHAT_TOKEN=replace-with-message-token
 WECHAT_APPID=replace-with-mini-program-appid
 WECHAT_SECRET=replace-with-mini-program-secret
+WECHAT_ENCODING_AES_KEY=optional-for-future-encrypted-mode
 PUBLIC_BASE_URL=http://39.105.20.169
 UPLOAD_DIR=/var/lib/wechat-emoji-saver/uploads
 MAX_IMAGE_BYTES=10485760
@@ -88,6 +89,44 @@ WeChat callback URL=http://39.105.20.169:8000/wechat/callback
 ```
 
 If you want port `80`, use Nginx as a reverse proxy and keep Uvicorn on localhost.
+
+If the server already has a default HTTP site that redirects `39.105.20.169` to HTTPS, add only these route-specific locations before that default `location /` redirect instead of replacing the whole site:
+
+```nginx
+location ^~ /wechat/ {
+    client_max_body_size 12m;
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto http;
+}
+
+location ^~ /api/ {
+    client_max_body_size 12m;
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto http;
+}
+
+location ^~ /files/ {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto http;
+}
+
+location = /health {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto http;
+}
+```
 
 ## 5. Optional Nginx Reverse Proxy
 
