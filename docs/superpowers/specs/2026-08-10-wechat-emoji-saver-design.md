@@ -2,12 +2,12 @@
 
 ## Goal
 
-Build a minimal WeChat mini program and FastAPI backend that lets a user send an image emoji through WeChat customer service messages, then open a result page to save the received image to their photo album.
+Build a minimal WeChat emoji saver with a FastAPI backend that lets a user send an image emoji through WeChat official-account or customer-service messages, then receive a short-term image URL.
 
 ## Scope
 
 - Native WeChat mini program with one send page and one result/save page.
-- FastAPI backend that receives WeChat customer service message callbacks.
+- FastAPI backend that receives WeChat official-account or customer-service message callbacks.
 - WeChat XML callbacks in plaintext mode and compatible AES mode.
 - Local temporary file storage on the server.
 - Short-term retention with automatic cleanup.
@@ -23,7 +23,7 @@ Build a minimal WeChat mini program and FastAPI backend that lets a user send an
 
 The mini program has two pages. The index page uses `open-type="contact"` so the user can send a WeChat customer service image message. The result page calls `wx.login`, sends the code to the backend, receives the latest saved image for that `openid`, displays it, and saves it through `wx.saveImageToPhotosAlbum`.
 
-The backend exposes a WeChat callback endpoint and a small mini-program API. The callback endpoint validates WeChat's SHA-1 signature, accepts GET verification requests, and handles POST XML messages. For compatible mode, requests with `encrypt_type=aes` must also pass `msg_signature` validation before the `Encrypt` payload is decrypted with `EncodingAESKey`. When the resulting message has `MsgType=image`, it downloads the image by `MediaId`, stores it in a temporary local directory, records the latest image for `FromUserName`, and returns `success`.
+The backend exposes a WeChat callback endpoint and a small mini-program API. The callback endpoint validates WeChat's SHA-1 signature, accepts GET verification requests, and handles POST XML messages. For compatible mode, requests with `encrypt_type=aes` must also pass `msg_signature` validation before the `Encrypt` payload is decrypted with `EncodingAESKey`. When the resulting message has `MsgType=image`, it downloads the image by `MediaId`, stores it in a temporary local directory, records the latest image for `FromUserName`, and replies with a text download URL.
 
 The backend exposes the saved images under `/files/...` and returns absolute URLs based on `PUBLIC_BASE_URL`. A background cleanup task deletes files and records older than the configured TTL.
 

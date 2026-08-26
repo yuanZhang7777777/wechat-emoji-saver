@@ -57,6 +57,11 @@ def encrypted_xml(plain_xml: bytes, appid: str, encoding_aes_key: str) -> str:
     return f"<xml><Encrypt><![CDATA[{encrypted}]]></Encrypt></xml>"
 
 
+def parse_reply(xml: str) -> dict[str, str]:
+    root = ET.fromstring(xml)
+    return {child.tag: child.text or "" for child in root}
+
+
 def test_wechat_get_callback_echoes_challenge(tmp_path):
     settings = Settings(
         wechat_token="local-token",
@@ -105,9 +110,13 @@ def test_compatible_mode_image_callback_decrypts_and_saves_latest_result(tmp_pat
     latest = client.post("/api/session/login", json={"code": "login-code"}).json()["latest"]
 
     assert response.status_code == 200
-    assert response.text == "success"
     assert latest["openid"] == "openid-1"
     assert latest["url"].startswith("http://39.105.20.169/files/")
+    reply = parse_reply(response.text)
+    assert reply["ToUserName"] == "openid-1"
+    assert reply["FromUserName"] == "appid"
+    assert reply["MsgType"] == "text"
+    assert latest["url"] in reply["Content"]
 
 
 def test_image_callback_saves_latest_result_for_user(tmp_path):
@@ -140,9 +149,13 @@ def test_image_callback_saves_latest_result_for_user(tmp_path):
     latest = client.post("/api/session/login", json={"code": "login-code"}).json()["latest"]
 
     assert response.status_code == 200
-    assert response.text == "success"
     assert latest["openid"] == "openid-1"
     assert latest["url"].startswith("http://39.105.20.169/files/")
+    reply = parse_reply(response.text)
+    assert reply["ToUserName"] == "openid-1"
+    assert reply["FromUserName"] == "appid"
+    assert reply["MsgType"] == "text"
+    assert latest["url"] in reply["Content"]
 
 
 def test_non_image_callback_logs_diagnostic_message(tmp_path, caplog):

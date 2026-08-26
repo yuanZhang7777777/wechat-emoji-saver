@@ -17,7 +17,7 @@ from .security import verify_wechat_message_signature, verify_wechat_signature
 from .storage import ImageTooLargeError, TemporaryImageStore
 from .wechat import HttpWeChatClient, WeChatClient
 from .wechat_crypto import WeChatCryptoError, decrypt_wechat_xml
-from .xml_messages import parse_wechat_xml
+from .xml_messages import build_text_reply, parse_wechat_xml
 
 logger = logging.getLogger(__name__)
 
@@ -114,14 +114,15 @@ def create_app(settings: Settings | None = None, wechat_client: WeChatClient | N
 
         try:
             content, content_type = await wx.download_temp_media(media_id)
-            store.save_image(openid=openid, content=content, content_type=content_type)
+            saved = store.save_image(openid=openid, content=content, content_type=content_type)
         except ImageTooLargeError:
             logger.warning("Rejected oversized image for openid=%s", openid)
+            return _text_reply(message, "图片太大，暂时无法保存。")
         except Exception:
             logger.exception("Failed to process image callback")
             raise HTTPException(status_code=502, detail="failed to process media")
 
-        return "success"
+        return _text_reply(message, f"表情处理完成：\n{saved.url}")
 
     @app.post("/api/session/login")
     async def login(payload: LoginRequest) -> dict[str, Any]:
@@ -161,6 +162,14 @@ def _decrypt_callback_message(
         appid=settings.wechat_appid,
     )
     return parse_wechat_xml(decrypted)
+
+
+def _text_reply(message: dict[str, str], content: str) -> str:
+    return build_text_reply(
+        to_user=message.get("FromUserName", ""),
+        from_user=message.get("ToUserName", ""),
+        content=content,
+    )
 
 
 async def _cleanup_loop(store: TemporaryImageStore, settings: Settings) -> None:

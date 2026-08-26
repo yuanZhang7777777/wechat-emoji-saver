@@ -1,6 +1,6 @@
 # WeChat Emoji Saver
 
-微信表情包保存工具 MVP：用户在小程序里点“发送表情包”，通过微信客服会话发送图片；后端接收客服消息回调，保存图片到短期本地目录；用户回到“保存结果图片”页面后保存到相册。
+微信表情包保存工具 MVP：用户向公众号或小程序客服会话发送图片；后端接收微信消息回调，保存图片到短期本地目录，并在公众号回包里返回下载链接。
 
 ## Current Scope
 
@@ -29,18 +29,18 @@ The real `.env` values must stay outside Git.
 
 ## WeChat Callback
 
-Configure the mini program message push URL as:
+Configure the official account or mini program message push URL as:
 
 ```text
 http://39.105.20.169/wechat/callback
 ```
 
-Use the same `WECHAT_TOKEN` value in WeChat's message-push Token field and in the server environment. Use `兼容模式` plus `XML` when WeChat requires encryption support. The backend validates `msg_signature` and decrypts `Encrypt` with `WECHAT_ENCODING_AES_KEY` when `encrypt_type=aes` is present.
+Use the same `WECHAT_TOKEN` value in WeChat's message-push Token field and in the server environment. Use `兼容模式` plus `XML` when WeChat requires encryption support. The backend validates `msg_signature` and decrypts `Encrypt` with `WECHAT_ENCODING_AES_KEY` when `encrypt_type=aes` is present. Image callbacks are saved and answered with a text download link.
 
 Backend endpoints:
 
 - `GET /wechat/callback`: WeChat URL verification.
-- `POST /wechat/callback`: customer-service message callback.
+- `POST /wechat/callback`: message callback; `MsgType=image` saves the media and replies with the saved image URL.
 - `POST /api/session/login`: mini program sends `wx.login` code and receives latest image metadata.
 - `GET /files/{filename}`: saved short-term image file.
 - `GET /health`: health check.
