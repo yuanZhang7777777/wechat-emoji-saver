@@ -101,9 +101,11 @@ def create_app(settings: Settings | None = None, wechat_client: WeChatClient | N
             raise HTTPException(status_code=400, detail="invalid xml") from exc
 
         logger.warning(
-            "wechat_callback msg_type=%s has_media_id=%s",
+            "wechat_callback msg_type=%s has_media_id=%s content_len=%s content_preview=%r",
             message.get("MsgType", ""),
             bool(message.get("MediaId")),
+            len(message.get("Content", "")),
+            message.get("Content", "")[:80],
         )
 
         if message.get("MsgType") != "image":
