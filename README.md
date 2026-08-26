@@ -73,5 +73,6 @@ pytest backend/tests -q
 - File retention: `24 hours`.
 - Cleanup interval: `1 hour`.
 - Public images are stored under `UPLOAD_DIR/files`; metadata stays in `UPLOAD_DIR/index.json` and is not mounted publicly.
+- In production, set `UPLOAD_DIR` to an absolute directory outside release folders, for example `/var/lib/wechat-emoji-saver/uploads`.
 
 Change these through environment variables in `.env` or the server's `systemd` environment file.
