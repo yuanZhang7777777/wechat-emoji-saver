@@ -33,7 +33,7 @@ WECHAT_TOKEN=replace-with-message-token
 WECHAT_APPID=replace-with-mini-program-appid
 WECHAT_SECRET=replace-with-mini-program-secret
 WECHAT_ENCODING_AES_KEY=replace-with-message-encryption-key
-PUBLIC_BASE_URL=http://39.105.20.169
+PUBLIC_BASE_URL=https://39.105.20.169
 UPLOAD_DIR=/var/lib/wechat-emoji-saver/uploads
 MAX_IMAGE_BYTES=10485760
 FILE_TTL_SECONDS=86400
@@ -90,7 +90,7 @@ WeChat callback URL=http://39.105.20.169:8000/wechat/callback
 
 If you want port `80`, use Nginx as a reverse proxy and keep Uvicorn on localhost.
 
-If the server already has a default HTTP site that redirects `39.105.20.169` to HTTPS, add only these route-specific locations before that default `location /` redirect instead of replacing the whole site:
+If the server already has a default HTTP or HTTPS site for `39.105.20.169`, add only these route-specific locations before that site's default `location /` handler instead of replacing the whole site:
 
 ```nginx
 location ^~ /wechat/ {
@@ -127,6 +127,8 @@ location = /health {
     proxy_set_header X-Forwarded-Proto http;
 }
 ```
+
+Use `https` for `X-Forwarded-Proto` in the HTTPS server block.
 
 ## 5. Optional Nginx Reverse Proxy
 
@@ -166,7 +168,7 @@ curl http://39.105.20.169/health
 
 In WeChat admin:
 
-- Message push URL: `http://39.105.20.169/wechat/callback`
+- Message push URL: `https://39.105.20.169/wechat/callback`
 - Token: same as `WECHAT_TOKEN`
 - EncodingAESKey: same as `WECHAT_ENCODING_AES_KEY`
 - Request/download legal domain: configure the same host used by `PUBLIC_BASE_URL`

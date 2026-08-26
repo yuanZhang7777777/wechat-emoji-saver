@@ -9,7 +9,7 @@
 - 存储：服务器本地短期目录。
 - 安全：微信签名校验、图片大小限制、短期清理。
 - 回调模式：支持明文 XML 和兼容模式 AES XML 消息。
-- 公网地址：`PUBLIC_BASE_URL` 可以先用公网 IP，例如 `http://39.105.20.169`。
+- 公网地址：`PUBLIC_BASE_URL` 可以先用公网 IP，例如 `https://39.105.20.169`。
 
 ## Backend Local Run
 
@@ -32,7 +32,7 @@ The real `.env` values must stay outside Git.
 Configure the official account or mini program message push URL as:
 
 ```text
-http://39.105.20.169/wechat/callback
+https://39.105.20.169/wechat/callback
 ```
 
 Use the same `WECHAT_TOKEN` value in WeChat's message-push Token field and in the server environment. Use `兼容模式` plus `XML` when WeChat requires encryption support. The backend validates `msg_signature`, decrypts `Encrypt` with `WECHAT_ENCODING_AES_KEY` when `encrypt_type=aes` is present, and encrypts passive replies for encrypted callbacks. Image callbacks are saved and answered with a text download link.
