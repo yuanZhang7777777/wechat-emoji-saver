@@ -18,7 +18,7 @@ from .security import build_wechat_signature, verify_wechat_message_signature, v
 from .storage import ImageTooLargeError, TemporaryImageStore
 from .wechat import HttpWeChatClient, WeChatClient
 from .wechat_crypto import WeChatCryptoError, decrypt_wechat_xml, encrypt_wechat_xml
-from .xml_messages import build_text_reply, parse_wechat_xml
+from .xml_messages import build_image_reply, build_text_reply, parse_wechat_xml
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +125,12 @@ def create_app(settings: Settings | None = None, wechat_client: WeChatClient | N
             logger.exception("Failed to process image callback")
             raise HTTPException(status_code=502, detail="failed to process media")
 
-        return _text_reply(message, f"表情处理完成：\n{saved.url}", encrypted_request, app_settings, timestamp, nonce)
+        try:
+            reply_media_id = await wx.upload_temp_media(content, content_type, saved.filename)
+        except Exception:
+            logger.exception("Failed to upload image reply media")
+            return _text_reply(message, f"表情处理完成：\n{saved.url}", encrypted_request, app_settings, timestamp, nonce)
+        return _image_reply(message, reply_media_id, encrypted_request, app_settings, timestamp, nonce)
 
     @app.post("/api/session/login")
     async def login(payload: LoginRequest) -> dict[str, Any]:
@@ -180,6 +185,32 @@ def _text_reply(
         from_user=message.get("ToUserName", ""),
         content=content,
     )
+    return _format_reply(plain, encrypted_request, settings, timestamp, nonce)
+
+
+def _image_reply(
+    message: dict[str, str],
+    media_id: str,
+    encrypted_request: bool,
+    settings: Settings,
+    timestamp: str,
+    nonce: str,
+) -> str:
+    plain = build_image_reply(
+        to_user=message.get("FromUserName", ""),
+        from_user=message.get("ToUserName", ""),
+        media_id=media_id,
+    )
+    return _format_reply(plain, encrypted_request, settings, timestamp, nonce)
+
+
+def _format_reply(
+    plain: str,
+    encrypted_request: bool,
+    settings: Settings,
+    timestamp: str,
+    nonce: str,
+) -> str:
     if not encrypted_request:
         return plain
     if not settings.wechat_encoding_aes_key:

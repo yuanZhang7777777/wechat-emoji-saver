@@ -10,6 +10,9 @@ class WeChatClient(Protocol):
     async def download_temp_media(self, media_id: str) -> tuple[bytes, str | None]:
         ...
 
+    async def upload_temp_media(self, content: bytes, content_type: str | None, filename: str) -> str:
+        ...
+
     async def code_to_openid(self, code: str) -> str:
         ...
 
@@ -33,6 +36,20 @@ class HttpWeChatClient:
         if content_type and "application/json" in content_type:
             raise RuntimeError(response.text)
         return response.content, content_type
+
+    async def upload_temp_media(self, content: bytes, content_type: str | None, filename: str) -> str:
+        access_token = await self._get_access_token()
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.post(
+                "https://api.weixin.qq.com/cgi-bin/media/upload",
+                params={"access_token": access_token, "type": "image"},
+                files={"media": (filename, content, content_type or "application/octet-stream")},
+            )
+        response.raise_for_status()
+        data = response.json()
+        if "media_id" not in data:
+            raise RuntimeError(f"WeChat media upload failed: {data}")
+        return data["media_id"]
 
     async def code_to_openid(self, code: str) -> str:
         async with httpx.AsyncClient(timeout=10) as client:

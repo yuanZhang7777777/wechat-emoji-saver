@@ -1,6 +1,6 @@
 # WeChat Emoji Saver
 
-微信表情包保存工具 MVP：用户向公众号或小程序客服会话发送图片；后端接收微信消息回调，保存图片到短期本地目录，并在公众号回包里返回下载链接。
+微信表情包保存工具 MVP：用户向公众号或小程序客服会话发送图片；后端接收微信消息回调，保存图片到短期本地目录，并在公众号回包里直接返回图片，失败时返回下载链接。
 
 ## Current Scope
 
@@ -35,18 +35,20 @@ Configure the official account or mini program message push URL as:
 https://39.105.20.169/wechat/callback
 ```
 
-Use the same `WECHAT_TOKEN` value in WeChat's message-push Token field and in the server environment. Use `兼容模式` plus `XML` when WeChat requires encryption support. The backend validates `msg_signature`, decrypts `Encrypt` with `WECHAT_ENCODING_AES_KEY` when `encrypt_type=aes` is present, and encrypts passive replies for encrypted callbacks. Image callbacks are saved and answered with a text download link.
+Use the same `WECHAT_TOKEN` value in WeChat's message-push Token field and in the server environment. Use `兼容模式` plus `XML` when WeChat requires encryption support. The backend validates `msg_signature`, decrypts `Encrypt` with `WECHAT_ENCODING_AES_KEY` when `encrypt_type=aes` is present, and encrypts passive replies for encrypted callbacks. Image callbacks are saved, uploaded back to WeChat as temporary media, and answered as image messages. If the WeChat upload fails, the backend falls back to a text download link.
 
 Backend endpoints:
 
 - `GET /wechat/callback`: WeChat URL verification.
-- `POST /wechat/callback`: message callback; `MsgType=image` saves the media and replies with the saved image URL.
+- `POST /wechat/callback`: message callback; `MsgType=image` saves the media and replies with an image message, falling back to the saved image URL.
 - `POST /api/session/login`: mini program sends `wx.login` code and receives latest image metadata.
 - `GET /files/{filename}`: saved short-term image file.
 - `GET /health`: health check.
 
 Useful official docs:
 
+- Official account passive replies: <https://developers.weixin.qq.com/doc/offiaccount/Message_Management/Passive_user_reply_message.html>
+- Official account temporary media upload: <https://developers.weixin.qq.com/doc/offiaccount/Asset_Management/New_temporary_materials.html>
 - Customer service temporary media: <https://developers.weixin.qq.com/miniprogram/dev/api-backend/open-api/customer-message/customerServiceMessage.getTempMedia.html>
 - Code to session: <https://developers.weixin.qq.com/miniprogram/dev/OpenApiDoc/user-login/code2Session.html>
 
