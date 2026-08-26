@@ -9,6 +9,8 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from app.config import Settings
 from app.main import create_app
+from app.security import verify_wechat_message_signature
+from app.wechat_crypto import decrypt_wechat_xml
 
 
 class FakeWeChatClient:
@@ -112,7 +114,15 @@ def test_compatible_mode_image_callback_decrypts_and_saves_latest_result(tmp_pat
     assert response.status_code == 200
     assert latest["openid"] == "openid-1"
     assert latest["url"].startswith("http://39.105.20.169/files/")
-    reply = parse_reply(response.text)
+    encrypted_reply = parse_reply(response.text)
+    assert verify_wechat_message_signature(
+        "local-token",
+        encrypted_reply["MsgSignature"],
+        encrypted_reply["TimeStamp"],
+        encrypted_reply["Nonce"],
+        encrypted_reply["Encrypt"],
+    )
+    reply = parse_reply(decrypt_wechat_xml(encrypted_reply["Encrypt"], encoding_key, "appid").decode("utf-8"))
     assert reply["ToUserName"] == "openid-1"
     assert reply["FromUserName"] == "appid"
     assert reply["MsgType"] == "text"
