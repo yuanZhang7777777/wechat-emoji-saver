@@ -97,7 +97,7 @@ def create_app(settings: Settings | None = None, wechat_client: WeChatClient | N
         except Exception as exc:
             raise HTTPException(status_code=400, detail="invalid xml") from exc
 
-        logger.info(
+        logger.warning(
             "wechat_callback msg_type=%s has_media_id=%s",
             message.get("MsgType", ""),
             bool(message.get("MediaId")),
